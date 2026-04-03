@@ -442,7 +442,7 @@ const ProfilePage = ({ user, userData, setUserData, onLogout, lang, wishlist = [
     const [location, setLocation] = useState(userData?.location || '');
     const [loading, setLoading] = useState(false);
     const [chatInput, setChatInput] = useState('');
-    const [chatLog, setChatLog] = useState([
+    const [chatLog, setChatLog] = useState(userData?.chatLog || [
         { sender: 'ai', text: "Hi! I'm Neu AI. Ask me about your orders, NeuCoins, or recommendations!" }
     ]);
 
@@ -452,6 +452,7 @@ const ProfilePage = ({ user, userData, setUserData, onLogout, lang, wishlist = [
             setName(userData.name || '');
             setMobile(userData.mobile || '');
             setLocation(userData.location || '');
+            if(userData.chatLog && chatLog.length === 1) setChatLog(userData.chatLog);
         }
     }, [userData]);
 
@@ -478,16 +479,46 @@ const ProfilePage = ({ user, userData, setUserData, onLogout, lang, wishlist = [
     };
 
     if (activeView === 'wishlist') {
+        const ordersList = userData?.orders || [];
         return (
             <div className="page container" style={{padding: '40px 0'}}>
                 <button className="btn-secondary" onClick={()=>setActiveView('main')}>← Back to Profile</button>
+                
                 <div style={{marginTop: '20px', background:'var(--bg-card)', padding:'30px', borderRadius:'var(--radius-xl)'}}>
-                    <h2>❤️ {window.t('wishlist', lang)} & {window.t('orders', lang)}</h2>
-                    {!userData?.wishlist || userData.wishlist.length === 0 ? (
+                    <h2>📦 {window.t('orders', lang)}</h2>
+                    {!ordersList || ordersList.length === 0 ? (
                         <div className="cart-empty" style={{marginTop:'30px'}}>
                             <div className="cart-empty-icon">📦</div>
                             <h3>No recent orders</h3>
                             <p>Your future bookings and purchases will appear here.</p>
+                        </div>
+                    ) : (
+                        <div style={{marginTop:'20px', display:'flex', flexDirection:'column', gap:'15px'}}>
+                            {ordersList.map(order => (
+                                <div key={order.id} style={{background:'rgba(255,255,255,0.05)', padding:'15px', borderRadius:'8px', border:'1px solid var(--border-subtle)'}}>
+                                    <div style={{display:'flex', justifyContent:'space-between', borderBottom:'1px solid rgba(255,255,255,0.1)', paddingBottom:'10px', marginBottom:'10px'}}>
+                                        <strong>{order.id}</strong>
+                                        <span style={{color:'var(--text-secondary)'}}>{new Date(order.date).toLocaleDateString()}</span>
+                                    </div>
+                                    <div style={{color:'var(--gold)', fontWeight:'bold', marginBottom:'10px'}}>Total: ₹{(order.total).toLocaleString()} (Earned: 🪙{order.earned})</div>
+                                    <div style={{display:'flex', gap:'10px', flexWrap:'wrap'}}>
+                                        {order.items.map(i => (
+                                            <div key={i.id} style={{fontSize:'0.85rem', background:'rgba(0,0,0,0.3)', padding:'4px 8px', borderRadius:'4px'}}>{window.tName(i.name, lang)}</div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <div style={{marginTop: '20px', background:'var(--bg-card)', padding:'30px', borderRadius:'var(--radius-xl)'}}>
+                    <h2>❤️ {window.t('wishlist', lang)}</h2>
+                    {!userData?.wishlist || userData.wishlist.length === 0 ? (
+                        <div className="cart-empty" style={{marginTop:'30px'}}>
+                            <div className="cart-empty-icon">❤️</div>
+                            <h3>Your Wishlist is empty</h3>
+                            <p>Explore the catalog and tap the heart icon to save items.</p>
                         </div>
                     ) : (
                         <div style={{marginTop:'20px', display:'flex', flexDirection:'column', gap:'15px'}}>
@@ -511,10 +542,19 @@ const ProfilePage = ({ user, userData, setUserData, onLogout, lang, wishlist = [
         const handleAiSend = () => {
             if(!chatInput.trim()) return;
             const msg = chatInput.trim();
-            setChatLog(prev => [...prev, {sender:'user', text:msg}]);
+            const newLog = [...chatLog, {sender:'user', text:msg}];
+            setChatLog(newLog);
+            if(user) window.db.collection('users').doc(user.uid).update({ chatLog: newLog });
+
             setChatInput('');
             setTimeout(() => {
-                setChatLog(prev => [...prev, {sender:'ai', text: `Demo AI: You asked "${msg}". In a real app, I would connect to an LLM endpoint right now!`}]);
+                const aiReply = {sender:'ai', text: `Demo AI: You asked "${msg}". I've recorded this in your profile log!`};
+                setChatLog(prev => {
+                    const finalLog = [...prev, aiReply];
+                    if(user) window.db.collection('users').doc(user.uid).update({ chatLog: finalLog });
+                    if(setUserData) setUserData(d => ({...d, chatLog: finalLog}));
+                    return finalLog;
+                });
             }, 800);
         };
         return (
@@ -540,16 +580,64 @@ const ProfilePage = ({ user, userData, setUserData, onLogout, lang, wishlist = [
     }
 
     if (activeView === 'coupons') {
+        const handleClaim = (code) => {
+            const current = userData?.savedCoupons || [];
+            if(current.includes(code)) return;
+            const updated = [...current, code];
+            if(setUserData) setUserData(d => ({...d, savedCoupons: updated}));
+            if(user) window.db.collection('users').doc(user.uid).update({ savedCoupons: updated });
+            window.showToast('Coupon securely saved to your account! 🏷️');
+        };
+
         return (
             <div className="page container" style={{padding: '40px 0'}}>
                 <button className="btn-secondary" onClick={()=>setActiveView('main')}>← Back to Profile</button>
                 <div style={{marginTop: '20px', background:'var(--bg-card)', padding:'30px', borderRadius:'var(--radius-xl)'}}>
                     <h2>🏷️ {window.t('coupons', lang)}</h2>
                     <div style={{display:'flex', flexDirection:'column', gap:'15px', marginTop:'20px'}}>
-                        {['FLY500 (₹500 Off)', 'WELCOME (₹200 Off)', 'STYLE15 (15% Off Fashion)'].map(c => (
-                            <div key={c} style={{background: 'rgba(255,255,255,0.05)', padding:'15px', borderRadius:'8px', border:'1px dashed var(--gold)'}}>
-                                <strong style={{color:'var(--gold)'}}>{c.split(' ')[0]}</strong>
-                                <span style={{display:'block', fontSize:'0.9rem', color:'var(--text-secondary)'}}>{c.split(' ').slice(1).join(' ')}</span>
+                        {['FLY500 (₹500 Off)', 'WELCOME (₹200 Off)', 'STYLE15 (15% Off Fashion)'].map(c => {
+                            const code = c.split(' ')[0];
+                            const isSaved = userData?.savedCoupons?.includes(code);
+                            return (
+                                <div key={code} style={{display:'flex', justifyContent:'space-between', alignItems:'center', background: 'rgba(255,255,255,0.05)', padding:'15px', borderRadius:'8px', border:'1px dashed var(--gold)'}}>
+                                    <div>
+                                        <strong style={{color:'var(--gold)'}}>{code}</strong>
+                                        <span style={{display:'block', fontSize:'0.9rem', color:'var(--text-secondary)'}}>{c.split(' ').slice(1).join(' ')}</span>
+                                    </div>
+                                    <button className={isSaved ? 'btn-secondary' : 'btn-primary'} style={{padding:'6px 12px', fontSize:'0.85rem'}} onClick={()=>handleClaim(code)} disabled={isSaved}>
+                                        {isSaved ? 'Claimed ✓' : 'Save to Acct'}
+                                    </button>
+                                </div>
+                            )
+                        })}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    if (activeView === 'privacy') {
+        const privacy = userData?.privacy || { location: true, analytics: true, marketing: false };
+        const togglePrivacy = (key) => {
+            const updated = { ...privacy, [key]: !privacy[key] };
+            if(setUserData) setUserData(d => ({...d, privacy: updated}));
+            if(user) window.db.collection('users').doc(user.uid).update({ privacy: updated });
+            window.showToast('Privacy preferences updated securely.');
+        };
+
+        return (
+            <div className="page container" style={{padding: '40px 0'}}>
+                <button className="btn-secondary" onClick={()=>setActiveView('main')}>← Back to Profile</button>
+                <div style={{marginTop: '20px', background:'var(--bg-card)', padding:'30px', borderRadius:'var(--radius-xl)'}}>
+                    <h2>🛡️ {window.t('privacy', lang)}</h2>
+                    <p style={{color:'var(--text-secondary)', marginBottom:'20px'}}>Control how Neu Journey uses your data to personalize your Super App experience.</p>
+                    <div style={{display:'flex', flexDirection:'column', gap:'15px'}}>
+                        {Object.entries(privacy).map(([key, val]) => (
+                            <div key={key} style={{display:'flex', justifyContent:'space-between', alignItems:'center', background:'rgba(255,255,255,0.05)', padding:'15px', borderRadius:'8px'}}>
+                                <span style={{textTransform:'capitalize', fontSize:'1.1rem'}}>{key} Tracking & Sharing</span>
+                                <button className={val ? 'btn-primary' : 'btn-secondary'} onClick={()=>togglePrivacy(key)} style={{padding:'6px 12px'}}>
+                                    {val ? 'Enabled' : 'Disabled'}
+                                </button>
                             </div>
                         ))}
                     </div>
@@ -631,7 +719,7 @@ const ProfilePage = ({ user, userData, setUserData, onLogout, lang, wishlist = [
                     <button className="btn-secondary" style={{width: '100%', padding: '16px', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}} onClick={()=>setActiveView('coupons')}>
                         <span>🏷️ {window.t('coupons', lang)}</span> <span>→</span>
                     </button>
-                    <button className="btn-secondary" style={{width: '100%', padding: '16px', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}} onClick={()=>window.showToast("Privacy settings are managed via Tata Neu Global Options.")}>
+                    <button className="btn-secondary" style={{width: '100%', padding: '16px', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}} onClick={()=>setActiveView('privacy')}>
                         <span>🛡️ {window.t('privacy', lang)}</span> <span>→</span>
                     </button>
                 </div>

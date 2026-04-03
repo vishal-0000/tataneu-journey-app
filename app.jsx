@@ -170,13 +170,30 @@ const App = () => {
     }
 
     const handleCheckout = (totalAmount, earned, redeemed) => {
-        // Simple checkout simulation
+        const order = {
+            id: 'ORD' + Date.now(),
+            date: new Date().toISOString(),
+            total: totalAmount,
+            earned: earned,
+            items: [...cart]
+        };
+
         setCart([]);
         const newCoins = (neucoins - redeemed) + earned;
         setNeucoins(newCoins);
-        saveUserData([], newCoins);
         
-        // Log transaction to DB if needed
+        if (user) {
+            const currentOrders = userData?.orders || [];
+            const newOrders = [order, ...currentOrders];
+            setUserData(prev => ({...prev, orders: newOrders, cart: [], neucoins: newCoins}));
+            db.collection('users').doc(user.uid).update({
+                cart: [],
+                neucoins: newCoins,
+                orders: newOrders
+            });
+        } else {
+            saveUserData([], newCoins);
+        }
         
         setModalData({ title: 'Order Successful! 🎉', itemsAdded: 0, coinsEarned: earned, checkout: true });
         setShowSuccessModal(true);
