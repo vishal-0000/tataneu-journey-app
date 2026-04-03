@@ -704,7 +704,9 @@ const ProfilePage = ({ user, userData, setUserData, onLogout, lang, wishlist = [
                     <div className="input-group">
                         <label>Member Since</label>
                         <div style={{padding: '12px 14px', background: 'rgba(255,255,255,0.05)', borderRadius: 'var(--radius-md)', color: 'var(--text-secondary)'}}>
-                            {userData?.createdAt ? new Date(userData.createdAt.seconds * 1000).toLocaleDateString() : 'Today'}
+                            {userData?.createdAt ? 
+                                new Date(userData.createdAt.seconds ? userData.createdAt.seconds * 1000 : userData.createdAt).toLocaleDateString() 
+                             : 'Today'}
                         </div>
                     </div>
                 </div>
