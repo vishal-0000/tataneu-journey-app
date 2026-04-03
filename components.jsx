@@ -391,6 +391,35 @@ const ProductCard = ({ item, isAdded, onToggle, onExplore, isWishlisted, onWishl
     );
 };
 
+window.generateAiResponse = (msg, userData) => {
+    let aiText = "I'm still learning! In a production app I'd connect to an LLM. Try asking me about your 'orders', 'neucoins', 'wishlist', or 'coupons'!";
+    const lowerMsg = msg.toLowerCase();
+    
+    if (lowerMsg.includes('order') || lowerMsg.includes('delivery') || lowerMsg.includes('track') || lowerMsg.includes('buy')) {
+        const orders = userData?.orders || [];
+        if (orders.length > 0) {
+            aiText = `You have ${orders.length} order(s). Your latest order was placed on ${new Date(orders[0].date).toLocaleDateString()} for ₹${orders[0].total.toLocaleString()}.`;
+        } else {
+            aiText = "You don't have any orders yet! Head to the Explore tab to find something great.";
+        }
+    } else if (lowerMsg.includes('wishlist') || lowerMsg.includes('save') || lowerMsg.includes('favorite') || lowerMsg.includes('heart')) {
+        const wCount = userData?.wishlist?.length || 0;
+        aiText = `You currently have ${wCount} items saved in your Wishlist ❤️. You can view them in your Profile.`;
+    } else if (lowerMsg.includes('coin') || lowerMsg.includes('balance') || lowerMsg.includes('point')) {
+        const coins = userData?.neucoins || 0;
+        aiText = `You currently have a balance of 🪙₹${coins.toLocaleString()} NeuCoins available to redeem on your next checkout!`;
+    } else if (lowerMsg.includes('coupon') || lowerMsg.includes('discount') || lowerMsg.includes('promo')) {
+        const claimed = userData?.savedCoupons || [];
+        if (!claimed.includes('FLY500')) aiText = "Pro tip: Use code 'FLY500' for ₹500 off your next flight! Claim it in your Profile.";
+        else aiText = "You've already claimed your best coupons! Check back later for more deals.";
+    } else if (lowerMsg.includes('flight') || lowerMsg.includes('hotel') || lowerMsg.includes('shop') || lowerMsg.includes('food')) {
+        aiText = "Looking to explore? Use the category icons at the top of the Home page to filter flights, hotels, shopping, and food!";
+    } else if (lowerMsg.includes('hi') || lowerMsg.includes('hello') || lowerMsg.includes('hey')) {
+        aiText = `Hello${userData?.name ? ' '+userData.name : ''}! How can I assist you with your Neu Journey today?`;
+    }
+    return aiText;
+};
+
 // ===== GLOBAL CHATBOT COMPONENT =====
 const GlobalChatbot = ({ user, userData, setUserData, lang }) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -414,7 +443,8 @@ const GlobalChatbot = ({ user, userData, setUserData, lang }) => {
         setChatInput('');
         
         setTimeout(() => {
-            const aiReply = {sender:'ai', text: `Demo AI: You asked "${msg}". I've recorded this in your globally synced profile log!`};
+            const replyString = window.generateAiResponse(msg, userData);
+            const aiReply = {sender:'ai', text: replyString};
             setChatLog(prev => {
                 const finalLog = [...prev, aiReply];
                 if(user) window.db.collection('users').doc(user.uid).update({ chatLog: finalLog });

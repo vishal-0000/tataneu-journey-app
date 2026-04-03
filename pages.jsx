@@ -548,7 +548,8 @@ const ProfilePage = ({ user, userData, setUserData, onLogout, lang, wishlist = [
 
             setChatInput('');
             setTimeout(() => {
-                const aiReply = {sender:'ai', text: `Demo AI: You asked "${msg}". I've recorded this in your profile log!`};
+                const replyString = window.generateAiResponse(msg, userData);
+                const aiReply = {sender:'ai', text: replyString};
                 setChatLog(prev => {
                     const finalLog = [...prev, aiReply];
                     if(user) window.db.collection('users').doc(user.uid).update({ chatLog: finalLog });
