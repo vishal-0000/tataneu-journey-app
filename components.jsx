@@ -434,14 +434,16 @@ const GlobalChatbot = ({ user, userData, setUserData, lang }) => {
         }
     }, [userData]);
 
-    const handleSend = () => {
-        if(!chatInput.trim()) return;
-        const msg = chatInput.trim();
+    const handleSend = (overrideMsg = null) => {
+        const msg = overrideMsg || chatInput.trim();
+        if(!msg) return;
+        
         const newLog = [...chatLog, {sender:'user', text: msg}];
         setChatLog(newLog);
         if(user) window.db.collection('users').doc(user.uid).update({ chatLog: newLog });
         setChatInput('');
         
+        // Let it "think"
         setTimeout(() => {
             const replyString = window.generateAiResponse(msg, userData);
             const aiReply = {sender:'ai', text: replyString};
@@ -477,7 +479,15 @@ const GlobalChatbot = ({ user, userData, setUserData, lang }) => {
                             </div>
                         ))}
                     </div>
-                    <div style={{padding:'10px', background:'var(--bg-card)', borderTop:'1px solid var(--border-subtle)', display:'flex', gap:'8px'}}>
+                    
+                    {/* Database-Connected Quick Action Buttons */}
+                    <div style={{display:'flex', gap:'6px', padding:'10px 10px 0 10px', overflowX:'auto', background:'var(--bg-card)', scrollbarWidth:'none'}}>
+                        {["Track Orders 📦", "Check Balance 🪙", "Discounts 🏷️"].map(btn => (
+                            <button key={btn} onClick={() => handleSend(btn)} style={{whiteSpace:'nowrap', background:'rgba(255,255,255,0.08)', border:'1px solid var(--border-accent)', color:'var(--text-secondary)', padding:'6px 12px', borderRadius:'16px', fontSize:'0.75rem', cursor:'pointer', transition:'all 0.2s', ':hover':{background:'rgba(255,255,255,0.15)', color:'#fff'}}}>{btn}</button>
+                        ))}
+                    </div>
+
+                    <div style={{padding:'10px', background:'var(--bg-card)', display:'flex', gap:'8px'}}>
                         <input 
                             type="text" 
                             value={chatInput} 
