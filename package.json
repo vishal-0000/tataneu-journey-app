@@ -1,0 +1,30 @@
+{
+  "name": "tataneu-journey-app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vishal-0000/tataneu-journey-app.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/vishal-0000/tataneu-journey-app/issues"
+  },
+  "homepage": "https://github.com/vishal-0000/tataneu-journey-app#readme",
+  "dependencies": {
+    "@vitejs/plugin-react": "^6.0.1",
+    "firebase": "^12.11.0",
+    "lucide-react": "^1.7.0",
+    "motion": "^12.38.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "vite": "^8.0.3"
+  }
+}
