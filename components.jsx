@@ -391,8 +391,82 @@ const ProductCard = ({ item, isAdded, onToggle, onExplore, isWishlisted, onWishl
     );
 };
 
+// ===== GLOBAL CHATBOT COMPONENT =====
+const GlobalChatbot = ({ user, userData, setUserData, lang }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [chatInput, setChatInput] = useState('');
+    const [chatLog, setChatLog] = useState([
+        { sender: 'ai', text: "Hi! I'm Neu AI. How can I assist with your journey today?" }
+    ]);
+
+    useEffect(() => {
+        if(userData?.chatLog) {
+            setChatLog(userData.chatLog);
+        }
+    }, [userData]);
+
+    const handleSend = () => {
+        if(!chatInput.trim()) return;
+        const msg = chatInput.trim();
+        const newLog = [...chatLog, {sender:'user', text: msg}];
+        setChatLog(newLog);
+        if(user) window.db.collection('users').doc(user.uid).update({ chatLog: newLog });
+        setChatInput('');
+        
+        setTimeout(() => {
+            const aiReply = {sender:'ai', text: `Demo AI: You asked "${msg}". I've recorded this in your globally synced profile log!`};
+            setChatLog(prev => {
+                const finalLog = [...prev, aiReply];
+                if(user) window.db.collection('users').doc(user.uid).update({ chatLog: finalLog });
+                if(setUserData) setUserData(d => ({...d, chatLog: finalLog}));
+                return finalLog;
+            });
+        }, 800);
+    };
+
+    return (
+        <div style={{position:'fixed', bottom:'20px', right:'20px', zIndex:9999}}>
+            {!isOpen ? (
+                <button 
+                    onClick={() => setIsOpen(true)}
+                    style={{width:'60px', height:'60px', borderRadius:'50%', background:'var(--gradient-primary)', color:'#fff', fontSize:'28px', border:'none', boxShadow:'0 4px 12px rgba(0,0,0,0.3)', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', transition:'transform 0.2s', ':hover':{transform:'scale(1.1)'}}}
+                    className="chatbot-fab hover-scale"
+                >
+                    🤖
+                </button>
+            ) : (
+                <div style={{width:'320px', height:'450px', background:'var(--bg-card)', borderRadius:'16px', border:'1px solid var(--border-subtle)', boxShadow:'0 10px 30px rgba(0,0,0,0.5)', display:'flex', flexDirection:'column', overflow:'hidden'}}>
+                    <div style={{background:'var(--gradient-primary)', padding:'15px', color:'#fff', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+                        <h4 style={{margin:0}}>Neu AI Assistant</h4>
+                        <button onClick={()=>setIsOpen(false)} style={{background:'none', border:'none', color:'#fff', fontSize:'18px', cursor:'pointer'}}>✕</button>
+                    </div>
+                    <div style={{flex:1, padding:'15px', overflowY:'auto', display:'flex', flexDirection:'column', gap:'10px', background:'rgba(0,0,0,0.2)'}}>
+                        {chatLog.map((c, i) => (
+                            <div key={i} style={{alignSelf: c.sender==='ai'?'flex-start':'flex-end', background: c.sender==='ai'?'var(--primary-600)':'var(--rose)', padding:'10px 14px', borderRadius: c.sender==='ai'?'12px 12px 12px 0':'12px 12px 0 12px', color:'#fff', maxWidth:'80%', fontSize:'0.9rem'}}>
+                                {c.text}
+                            </div>
+                        ))}
+                    </div>
+                    <div style={{padding:'10px', background:'var(--bg-card)', borderTop:'1px solid var(--border-subtle)', display:'flex', gap:'8px'}}>
+                        <input 
+                            type="text" 
+                            value={chatInput} 
+                            onChange={e=>setChatInput(e.target.value)} 
+                            onKeyDown={e=>e.key==='Enter' && handleSend()}
+                            placeholder="Type a message..." 
+                            style={{flex:1, padding:'10px', borderRadius:'8px', border:'1px solid var(--border-subtle)', background:'rgba(255,255,255,0.05)', color:'#fff', outline:'none'}}
+                        />
+                        <button onClick={handleSend} style={{background:'var(--primary-500)', border:'none', color:'#fff', padding:'0 15px', borderRadius:'8px', cursor:'pointer', fontWeight:'bold'}}>➤</button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
 // Make components available globally
 window.NavBar = NavBar;
 window.MobileMenu = MobileMenu;
 window.AuthPage = AuthPage;
 window.ProductCard = ProductCard;
+window.GlobalChatbot = GlobalChatbot;

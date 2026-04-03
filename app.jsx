@@ -281,6 +281,9 @@ const App = () => {
                 )}
             </main>
 
+            {/* Global AI Floating Widget */}
+            <window.GlobalChatbot user={user} userData={userData} setUserData={setUserData} lang={lang} />
+
             {/* Global Modals/Toasts */}
             {toastMsg && (
                 <div className="toast">
